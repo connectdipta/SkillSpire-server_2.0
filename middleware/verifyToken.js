@@ -1,7 +1,12 @@
 const jwt = require("jsonwebtoken");
+const { approvedCreators } = require("../config/localState");
 
 module.exports = (req,res,next)=>{
-  const token = req.cookies?.token;
+  const authHeader = req.headers.authorization || "";
+  const bearerToken = authHeader.startsWith("Bearer ")
+    ? authHeader.split(" ")[1]
+    : null;
+  const token = req.cookies?.token || bearerToken;
 
   if(!token)
     return res.status(401).json({message:"Unauthorized"});
@@ -10,7 +15,11 @@ module.exports = (req,res,next)=>{
     if(err)
       return res.status(401).json({message:"Invalid token"});
 
-    req.user = decoded;
+    const email = String(decoded?.email || "").toLowerCase();
+    req.user = {
+      ...decoded,
+      role: approvedCreators.has(email) ? "creator" : decoded?.role,
+    };
     next();
   });
 };

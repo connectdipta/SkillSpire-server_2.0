@@ -1,6 +1,9 @@
 const { ObjectId } = require("mongodb");
 const { getDB } = require("../config/db");
 
+const FALLBACK_API_BASE_URL =
+  process.env.FALLBACK_API_BASE_URL || "https://skill-spire-server.vercel.app";
+
 exports.createPayment = async (req, res) => {
   try {
     const db = getDB();
@@ -10,6 +13,22 @@ exports.createPayment = async (req, res) => {
 
     if (!contestId || amount === undefined) {
       return res.status(400).json({ message: "Missing payment data" });
+    }
+
+    // In local no-DB mode, forward payment to deployed API.
+    if (!db) {
+      const authHeader = req.headers.authorization || "";
+      const response = await fetch(`${FALLBACK_API_BASE_URL}/payments`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(authHeader ? { Authorization: authHeader } : {}),
+        },
+        body: JSON.stringify({ contestId, amount, email }),
+      });
+
+      const payload = await response.json().catch(() => ({}));
+      return res.status(response.status).json(payload);
     }
 
     const payments = db.collection("payments");

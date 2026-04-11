@@ -1,46 +1,29 @@
 require("dotenv").config();
-const express = require("express");
-const cors = require("cors");
-const cookieParser = require("cookie-parser");
-
 const connectDB = require("./config/db");
-
-const authRoutes = require("./routes/authRoutes");
-const userRoutes = require("./routes/userRoutes");
-const contestRoutes = require("./routes/contestRoutes");
-const paymentRoutes = require("./routes/paymentRoutes");
-const submissionRoutes = require("./routes/submissionRoutes");
-const extraRoutes = require("./routes/extraRoutes");
-
-const app = express();
+const app = require("./app");
 const PORT = process.env.PORT || 3000;
 
-/* ===== middleware ===== */
-app.use(cors({
-  origin: true,
-  credentials: true,
-}));
-
-app.use(express.json());
-app.use(cookieParser());
-
-/* ===== DB ===== */
-connectDB();
-
-/* ===== health ===== */
-app.get("/", (req,res)=>{
-  res.send("SkillSpire API Running");
-});
-
-/* ===== routes ===== */
-app.use(authRoutes);
-app.use(userRoutes);
-app.use(contestRoutes);
-app.use(paymentRoutes);
-app.use(submissionRoutes);
-app.use(extraRoutes);
-
 /* ===== start server ===== */
-app.listen(PORT, ()=>{
-  console.log("Server running on port", PORT);
-});
+async function startServer() {
+  try {
+    await connectDB();
+  } catch (error) {
+    console.error("Failed to connect to MongoDB.");
+    if (process.env.MONGODB_URI?.startsWith("mongodb+srv://")) {
+      console.error("Check DNS/network access or use a valid non-SRV MongoDB URI.");
+    }
+    console.error(error.message);
+
+    if (process.env.NODE_ENV === "production") {
+      process.exit(1);
+    }
+
+    console.warn("Starting server without DB in development mode.");
+  }
+
+  app.listen(PORT, ()=>{
+    console.log("Server running on port", PORT);
+  });
+}
+
+startServer();

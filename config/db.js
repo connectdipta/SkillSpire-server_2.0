@@ -1,16 +1,23 @@
 const { MongoClient, ServerApiVersion } = require("mongodb");
 
-const client = new MongoClient(process.env.MONGODB_URI,{
-  serverApi:{
-    version:ServerApiVersion.v1,
-    strict:true,
-    deprecationErrors:true
-  }
-});
+const mongoUri = process.env.MONGODB_URI;
+const client = mongoUri
+  ? new MongoClient(mongoUri, {
+      serverApi: {
+        version: ServerApiVersion.v1,
+        strict: true,
+        deprecationErrors: true,
+      },
+    })
+  : null;
 
 let db;
 
 async function connectDB(){
+  if (!client) {
+    throw new Error("MONGODB_URI is not set");
+  }
+
   if(!db){
     await client.connect();
     db = client.db("skillspireDB");
